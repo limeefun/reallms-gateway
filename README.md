@@ -148,7 +148,7 @@ must still be installed in the venv. Install **is** required for
 `python -m reallms_gateway` (the entry point), unless you run with
 `PYTHONPATH=src` instead.
 
-Runtime deps: FastAPI, Uvicorn, HTTPX. Dev deps: pytest, pytest-asyncio.
+Runtime deps: FastAPI, Uvicorn, HTTPX. Dev deps: pytest, pytest-asyncio, pytest-cov.
 
 Or skip the local install entirely and run the gateway in Docker: see
 `Docker deployment` below.
@@ -635,5 +635,6 @@ to be readable inside the container.
 
 ```bash
 .venv/bin/python -m pytest -q                 # full suite (479 passed, 3 skipped)
+.venv/bin/python -m pytest --cov=reallms_gateway --cov-report=term-missing
 jscpd src tests --min-tokens 50               # duplication gate (CI runs it)
 ```
