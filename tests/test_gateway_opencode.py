@@ -292,6 +292,49 @@ def test_non_dict_model_spec_fails_fast_naming_file(tmp_path):
         ingest_opencode_configs([str(bad)])
 
 
+
+@pytest.mark.parametrize("data,message", [
+    ([], "root must be an object"),
+    ({"providers": {"": {}}}, "must be a named object"),
+    ({"providers": {"p": []}}, "must be a named object"),
+    ({"providers": {"p": {"settings": []}}}, ".settings' must be an object"),
+    ({"providers": {"p": {"settings": {"baseURL": ""}}}},
+     ".settings.baseURL' must be a non-empty string"),
+    ({"providers": {"p": {"settings": {"baseURL": 23}}}},
+     ".settings.baseURL' must be a non-empty string"),
+    ({"providers": {"p": {"models": {"": {}}}}}, "empty model-ID key"),
+])
+def test_invalid_opencode_structure_names_file_and_field(tmp_path, data, message):
+    from reallms_gateway.gateway.opencode import ingest_opencode_configs
+
+    path = write_opencode(tmp_path, "invalid.json", json.dumps(data))
+    with pytest.raises(ConfigError) as caught:
+        ingest_opencode_configs([path])
+    assert str(path) in str(caught.value)
+    assert message in str(caught.value)
+
+
+def test_provider_without_base_url_keeps_only_valid_hints(tmp_path):
+    from reallms_gateway.gateway.opencode import ingest_opencode_configs
+
+    data = {"providers": {"p": {"settings": {}, "models": {
+        "boolean-context": {"limit": {"context": True}},
+        "string-context": {"limit": {"context": "100"}},
+        "string-reasoning": {"capabilities": {"reasoning": {"supported": "true"}}},
+        "false-reasoning": {"capabilities": {"reasoning": {"supported": False}}},
+    }}}}
+    path = write_opencode(tmp_path, "hints.json", json.dumps(data))
+    assert ingest_opencode_configs([path]) == {
+        "p": {"base_url": None, "models": {
+            "boolean-context": {},
+            "string-context": {},
+            "string-reasoning": {},
+            "false-reasoning": {"reasoning": False},
+        }}
+    }
+
+
+
 # -- CLI wiring (__main__): bake-and-exit ---------------------------------------
 
 

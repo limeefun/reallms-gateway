@@ -279,6 +279,42 @@ def test_non_finite_numbers_are_config_errors(tmp_path, key, value):
         load_config(write(tmp_path, text))
 
 
+
+@pytest.mark.parametrize("text,option,message", [
+    ('gateway = false', "[gateway]", "must be a table"),
+    ('[gateway]\nbody_read_timeout_seconds = true',
+     "body_read_timeout_seconds", "must be a number"),
+    ('[gateway]\nbody_read_timeout_seconds = "5"',
+     "body_read_timeout_seconds", "must be a number"),
+    ('[gateway]\nport = true', "port", "must be an integer"),
+    ('[gateway]\nport = 8083.0', "port", "must be an integer"),
+    ('[gateway]\nhost = ""', "host", "must be a non-empty string"),
+    ('[gateway]\nselection_policy_overrides = []',
+     "selection_policy_overrides", "must be a table"),
+    ('[gateway.selection_policy_overrides]\n"" = "precedence"',
+     "selection_policy_overrides", "presented names must be non-empty"),
+    ('[gateway.selection_policy_overrides]\nm1 = false',
+     "selection_policy_overrides.m1", "must be a non-empty string"),
+    ('[gateway]\nupstream = []', "upstream", "must be a table"),
+    ('[gateway.upstream]\napi_key_file = false',
+     "upstream].api_key_file", "must be a non-empty string"),
+    ('[gateway.upstream]\nmodel_keys = []',
+     "upstream.model_keys", "must be a table"),
+    ('[gateway.upstream.model_keys]\n"" = "upstream-key.txt"',
+     "upstream.model_keys", "presented names must be non-empty"),
+    ('[gateway.upstream.model_keys]\nm1 = ""',
+     "upstream.model_keys.m1", "must be a non-empty string"),
+    ('[gateway.destinations.main]\nbase_url = "http://d.invalid:1"\n'
+     'api_key_file = false', "destinations.main", "must be a non-empty string"),
+])
+def test_wrong_toml_types_reject_with_option_name(tmp_path, text, option, message):
+    with pytest.raises(ConfigError) as caught:
+        load_config(write(tmp_path, text))
+    assert option in str(caught.value)
+    assert message in str(caught.value)
+
+
+
 def test_host_check_knob(tmp_path):
     # host_check: TOML boolean, default True.
     text = MINIMAL + "\nhost_check = false\n"
